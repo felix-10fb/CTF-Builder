@@ -97,7 +97,7 @@ export function EventsPage({ events, onRefreshEvents, onSelectEvent }: Props) {
           {events.map((evt) => (
             <article
               key={evt.id}
-              className="console-panel"
+              className="console-panel console-card-interactive"
               style={{
                 padding: '1.15rem',
                 borderTopWidth: 5,

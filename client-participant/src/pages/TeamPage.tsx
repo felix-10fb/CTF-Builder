@@ -125,6 +125,7 @@ export function TeamPage({ event }: Props) {
       {error && (
         <div
           role="alert"
+          className="feedback-shake"
           style={{
             background: 'rgba(255, 77, 90, 0.14)',
             border: '1.5px solid var(--emergency-red)',

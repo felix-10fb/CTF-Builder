@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { ApiError, apiRequest, downloadAttachment } from '../lib/api';
+import { useAudio } from '../lib/audio';
 import type { ChallengeItem, FlagSubmitResponse, TeamDetails } from '../lib/types';
 import { SECTOR_META } from './ShipMapNav';
 
@@ -34,6 +35,7 @@ export function ChallengeModal({
   onTeamJoined,
   onSolved,
 }: Props) {
+  const { playSfx } = useAudio();
   const [flagInput, setFlagInput] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<{
@@ -42,6 +44,10 @@ export function ChallengeModal({
   } | null>(null);
   const [cooldownSec, setCooldownSec] = useState(0);
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
+
+  useEffect(() => {
+    playSfx('open');
+  }, [playSfx]);
 
   useEffect(() => {
     if (cooldownSec <= 0) return;
@@ -91,6 +97,7 @@ export function ChallengeModal({
       );
 
       if (res.status === 'correct') {
+        playSfx('success');
         setFeedback({
           kind: 'correct',
           text: res.message ?? `Flag captured! +${res.pointsAwarded ?? challenge.currentPoints} pts`,
@@ -98,12 +105,14 @@ export function ChallengeModal({
         setFlagInput('');
         onSolved(challenge.id, res);
       } else if (res.status === 'already_solved') {
+        playSfx('open');
         setFeedback({
           kind: 'already_solved',
           text: res.message ?? 'Your crew has already solved this challenge.',
         });
         onSolved(challenge.id, res);
       } else if (res.status === 'incorrect') {
+        playSfx('error');
         const rem =
           typeof res.remainingAttempts === 'number'
             ? ` (${res.remainingAttempts} attempt${res.remainingAttempts === 1 ? '' : 's'} left before cooldown)`
@@ -114,6 +123,7 @@ export function ChallengeModal({
         });
       }
     } catch (err) {
+      playSfx('error');
       const apiErr = err as ApiError;
       if (apiErr.status === 429 || apiErr.code === 'RATE_LIMITED') {
         const wait = apiErr.retryAfterSeconds ?? 60;
@@ -146,6 +156,7 @@ export function ChallengeModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="modal-chal-title"
+      className="modal-backdrop-enter"
       style={{
         position: 'fixed',
         inset: 0,
@@ -158,7 +169,7 @@ export function ChallengeModal({
       }}
     >
       <div
-        className="console-panel"
+        className="console-panel modal-card-enter"
         style={{
           width: '100%',
           maxWidth: 740,
@@ -373,6 +384,13 @@ export function ChallengeModal({
           {feedback && (
             <div
               role="status"
+              className={
+                feedback.kind === 'correct'
+                  ? 'feedback-celebrate'
+                  : feedback.kind === 'incorrect' || feedback.kind === 'error'
+                    ? 'feedback-shake'
+                    : ''
+              }
               style={{
                 marginTop: '0.75rem',
                 padding: '0.65rem 0.85rem',

@@ -154,6 +154,13 @@ npm run build
 
 ---
 
+## Visual Assets, Typography & Audio
+
+- **Typography:** Headings use the rounded display typeface **Fredoka** (loaded via Google Fonts in `index.html`, with `'Plus Jakarta Sans', 'Segoe UI', sans-serif` fallback for offline environments), paired with **Plus Jakarta Sans** for UI/Markdown prose and **JetBrains Mono** (`tabular-nums`) for scores, timers, and flags.
+- **Audio & Animations:** Ambient sci-fi music and subtle UI click/feedback tones are generated in-browser via the **Web Audio API** (`src/lib/audio.tsx`) with no external audio file dependencies. Motion effects (`SpaceBackdrop`, `ShipArrivalOverlay`, transitions) automatically simplify under `@media (prefers-reduced-motion: reduce)`.
+
+---
+
 ## Production Deployment Guidance
 
 CTF-Builder is built for local execution out of the box and is **not pre-deployed** to external cloud infrastructure. To deploy to production:

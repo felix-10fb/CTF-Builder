@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Activity, Database, Flag, Radio, Trophy, Users } from 'lucide-react';
 import { apiRequest } from '../lib/api';
+import { useAudio } from '../lib/audio';
 import { connectEventSocket } from '../lib/socket';
 import type { EventItem, ScoreboardPayload } from '../lib/types';
 import { CrewAvatar } from '../components/CrewAvatar';
@@ -28,10 +29,13 @@ interface Props {
 }
 
 export function DashboardPage({ events, selectedEventId, onSelectEvent }: Props) {
+  const { playSfx } = useAudio();
   const [overview, setOverview] = useState<OverviewResponse | null>(null);
   const [scoreboard, setScoreboard] = useState<ScoreboardPayload | null>(null);
   const [loading, setLoading] = useState(true);
   const [liveFlash, setLiveFlash] = useState<string | null>(null);
+  const [rankDeltas, setRankDeltas] = useState<Record<string, number>>({});
+  const prevRanksRef = useRef<Record<string, number>>({});
 
   useEffect(() => {
     let active = true;
@@ -56,10 +60,19 @@ export function DashboardPage({ events, selectedEventId, onSelectEvent }: Props)
     }
 
     let active = true;
+    prevRanksRef.current = {};
+    setRankDeltas({});
     setLoading(true);
     apiRequest<{ scoreboard: ScoreboardPayload }>(`/api/events/${selectedEventId}/scoreboard`)
       .then((res) => {
-        if (active) setScoreboard(res.scoreboard);
+        if (active) {
+          setScoreboard(res.scoreboard);
+          const initialRanks: Record<string, number> = {};
+          for (const row of res.scoreboard.standings) {
+            initialRanks[row.teamId] = row.rank;
+          }
+          prevRanksRef.current = initialRanks;
+        }
       })
       .catch(() => {})
       .finally(() => {
@@ -67,8 +80,24 @@ export function DashboardPage({ events, selectedEventId, onSelectEvent }: Props)
       });
 
     const disconnect = connectEventSocket(selectedEventId, (payload) => {
+      const deltas: Record<string, number> = {};
+      const nextMap: Record<string, number> = {};
+      for (const row of payload.scoreboard.standings) {
+        const prev = prevRanksRef.current[row.teamId];
+        if (prev && prev > row.rank) {
+          deltas[row.teamId] = prev - row.rank;
+        }
+        nextMap[row.teamId] = row.rank;
+      }
+      prevRanksRef.current = nextMap;
+      if (Object.keys(deltas).length > 0) {
+        setRankDeltas(deltas);
+        setTimeout(() => setRankDeltas({}), 4000);
+      }
+
       setScoreboard(payload.scoreboard);
       if (payload.latestSolve) {
+        playSfx('success');
         setLiveFlash(
           `${payload.latestSolve.teamName} captured ${payload.latestSolve.challengeTitle} (+${payload.latestSolve.pointsAwarded} pts)`,
         );
@@ -83,7 +112,7 @@ export function DashboardPage({ events, selectedEventId, onSelectEvent }: Props)
       active = false;
       disconnect();
     };
-  }, [selectedEventId]);
+  }, [selectedEventId, playSfx]);
 
   const activeEvent = events.find((e) => e.id === selectedEventId) ?? null;
 
@@ -152,6 +181,7 @@ export function DashboardPage({ events, selectedEventId, onSelectEvent }: Props)
       {liveFlash && (
         <div
           role="status"
+          className="feedback-celebrate"
           style={{
             display: 'flex',
             alignItems: 'center',
@@ -221,42 +251,62 @@ export function DashboardPage({ events, selectedEventId, onSelectEvent }: Props)
             <div style={{ color: 'var(--text-muted)', padding: '1rem 0' }}>No crews registered for this mission yet.</div>
           ) : (
             <div style={{ display: 'grid', gap: '0.55rem' }}>
-              {scoreboard.standings.map((row) => (
-                <div
-                  key={row.teamId}
-                  className="console-panel-raised"
-                  style={{
-                    padding: '0.6rem 0.85rem',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: '0.75rem',
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-                    <span
-                      className="font-mono"
-                      style={{
-                        width: 28,
-                        fontWeight: 700,
-                        color: row.rank === 1 ? 'var(--caution-amber)' : 'var(--text-muted)',
-                      }}
-                    >
-                      #{row.rank}
-                    </span>
-                    <CrewAvatar color={row.suitColor} size={30} badge={row.rank === 1 ? 'crown' : null} />
-                    <div>
-                      <div style={{ fontWeight: 700, fontSize: '0.94rem' }}>{row.teamName}</div>
-                      <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
-                        {row.solveCount} solves • {row.memberCount} operative{row.memberCount === 1 ? '' : 's'}
+              {scoreboard.standings.map((row) => {
+                const climbed = rankDeltas[row.teamId];
+                return (
+                  <div
+                    key={row.teamId}
+                    className={`console-panel-raised ${climbed ? 'row-rank-up' : ''}`}
+                    style={{
+                      padding: '0.6rem 0.85rem',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: '0.75rem',
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                      <span
+                        className="font-mono"
+                        style={{
+                          width: 28,
+                          fontWeight: 700,
+                          color: row.rank === 1 ? 'var(--caution-amber)' : 'var(--text-muted)',
+                        }}
+                      >
+                        #{row.rank}
+                      </span>
+                      <CrewAvatar color={row.suitColor} size={30} badge={row.rank === 1 ? 'crown' : null} />
+                      <div>
+                        <div style={{ fontWeight: 700, fontSize: '0.94rem', display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
+                          <span>{row.teamName}</span>
+                          {climbed && (
+                            <span
+                              className="font-mono"
+                              style={{
+                                fontSize: '0.7rem',
+                                fontWeight: 700,
+                                color: 'var(--reactor-green)',
+                                background: 'rgba(42, 211, 122, 0.16)',
+                                padding: '0.08rem 0.4rem',
+                                borderRadius: 999,
+                              }}
+                            >
+                              ▲ +{climbed}
+                            </span>
+                          )}
+                        </div>
+                        <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>
+                          {row.solveCount} solves • {row.memberCount} operative{row.memberCount === 1 ? '' : 's'}
+                        </div>
                       </div>
                     </div>
+                    <div className="font-mono" style={{ fontWeight: 700, fontSize: '1rem', color: 'var(--visor-cyan)' }}>
+                      {row.score} pts
+                    </div>
                   </div>
-                  <div className="font-mono" style={{ fontWeight: 700, fontSize: '1rem', color: 'var(--visor-cyan)' }}>
-                    {row.score} pts
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </section>

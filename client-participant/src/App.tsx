@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
-import { BrowserRouter, NavLink, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { Compass, Flag, LogOut, Trophy, Users } from 'lucide-react';
 import { AuthProvider, useAuth } from './lib/auth';
+import { AudioProvider } from './lib/audio';
 import { apiRequest } from './lib/api';
 import type { EventItem } from './lib/types';
 import { CrewAvatar } from './components/CrewAvatar';
+import { AudioControl } from './components/AudioControl';
+import { SpaceBackdrop } from './components/SpaceBackdrop';
 import { AuthPage } from './pages/AuthPage';
 import { LobbyPage } from './pages/LobbyPage';
 import { ChallengesPage } from './pages/ChallengesPage';
@@ -13,6 +16,7 @@ import { ScoreboardPage } from './pages/ScoreboardPage';
 
 function ParticipantShell() {
   const { user, loading, logout } = useAuth();
+  const location = useLocation();
   const [events, setEvents] = useState<EventItem[]>([]);
   const [selectedEventId, setSelectedEventId] = useState('');
 
@@ -33,7 +37,7 @@ function ParticipantShell() {
 
   if (loading) {
     return (
-      <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', color: 'var(--text-secondary)' }}>
+      <div className="app-foreground" style={{ display: 'grid', placeItems: 'center', color: 'var(--text-secondary)' }}>
         Booting Crew Terminal...
       </div>
     );
@@ -53,12 +57,13 @@ function ParticipantShell() {
   ];
 
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+    <div className="app-foreground">
       <header
         style={{
-          background: 'rgba(17, 25, 42, 0.96)',
+          background: 'rgba(13, 20, 34, 0.94)',
+          backdropFilter: 'blur(8px)',
           borderBottom: '2px solid var(--console-border)',
-          padding: '0.75rem 1.25rem',
+          padding: '0.7rem 1.25rem',
           position: 'sticky',
           top: 0,
           zIndex: 40,
@@ -72,13 +77,13 @@ function ParticipantShell() {
             flexWrap: 'wrap',
             justifyContent: 'space-between',
             alignItems: 'center',
-            gap: '0.85rem',
+            gap: '0.75rem',
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
             <CrewAvatar color={user.suitColor} size={38} />
             <div>
-              <div className="font-display" style={{ fontWeight: 700, fontSize: '1.12rem', lineHeight: 1.1 }}>
+              <div className="font-display" style={{ fontWeight: 700, fontSize: '1.16rem', lineHeight: 1.1 }}>
                 CTF-Builder <span style={{ color: 'var(--visor-cyan)' }}>TERMINAL</span>
               </div>
               <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
@@ -95,18 +100,11 @@ function ParticipantShell() {
                   key={item.to}
                   to={item.to}
                   end={item.to === '/'}
+                  className="nav-pill"
                   style={({ isActive }) => ({
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '0.42rem',
-                    padding: '0.48rem 0.85rem',
-                    borderRadius: 11,
-                    border: '2px solid',
                     borderColor: isActive ? 'var(--visor-cyan)' : 'var(--console-border)',
                     background: isActive ? 'rgba(92, 225, 230, 0.16)' : 'var(--console-raised)',
                     color: isActive ? 'var(--visor-cyan)' : 'var(--text-primary)',
-                    fontWeight: 700,
-                    fontSize: '0.84rem',
                   })}
                 >
                   <Icon size={15} />
@@ -116,7 +114,8 @@ function ParticipantShell() {
             })}
           </nav>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.55rem' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.5rem' }}>
+            <AudioControl />
             {events.length > 0 && (
               <select
                 aria-label="Active mission"
@@ -146,22 +145,24 @@ function ParticipantShell() {
       </header>
 
       <main style={{ flex: 1, width: '100%', maxWidth: 1280, margin: '0 auto', padding: '1.25rem' }}>
-        <Routes>
-          <Route
-            path="/"
-            element={
-              <LobbyPage
-                events={events}
-                selectedEvent={selectedEvent}
-                onSelectEvent={setSelectedEventId}
-              />
-            }
-          />
-          <Route path="/challenges" element={<ChallengesPage event={selectedEvent} />} />
-          <Route path="/team" element={<TeamPage event={selectedEvent} />} />
-          <Route path="/scoreboard" element={<ScoreboardPage event={selectedEvent} />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
+        <div key={location.pathname} className="page-enter">
+          <Routes>
+            <Route
+              path="/"
+              element={
+                <LobbyPage
+                  events={events}
+                  selectedEvent={selectedEvent}
+                  onSelectEvent={setSelectedEventId}
+                />
+              }
+            />
+            <Route path="/challenges" element={<ChallengesPage event={selectedEvent} />} />
+            <Route path="/team" element={<TeamPage event={selectedEvent} />} />
+            <Route path="/scoreboard" element={<ScoreboardPage event={selectedEvent} />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </div>
       </main>
     </div>
   );
@@ -169,11 +170,14 @@ function ParticipantShell() {
 
 export function App() {
   return (
-    <BrowserRouter>
-      <AuthProvider>
-        <ParticipantShell />
-      </AuthProvider>
-    </BrowserRouter>
+    <AudioProvider>
+      <SpaceBackdrop accent="cyan" />
+      <BrowserRouter>
+        <AuthProvider>
+          <ParticipantShell />
+        </AuthProvider>
+      </BrowserRouter>
+    </AudioProvider>
   );
 }
 

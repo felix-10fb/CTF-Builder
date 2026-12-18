@@ -92,7 +92,7 @@ export function LobbyPage({ events, selectedEvent, onSelectEvent }: Props) {
                   key={evt.id}
                   type="button"
                   onClick={() => onSelectEvent(evt.id)}
-                  className="console-panel-raised"
+                  className="console-panel-raised console-card-interactive"
                   style={{
                     textAlign: 'left',
                     padding: '0.9rem 1rem',

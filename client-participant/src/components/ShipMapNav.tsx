@@ -89,13 +89,13 @@ export function ShipMapNav({ challenges, selectedCategory, onSelectCategory }: P
               key={cat}
               type="button"
               onClick={() => onSelectCategory(cat)}
-              className="console-panel-raised"
+              className="console-panel-raised console-card-interactive"
               style={{
                 padding: '0.6rem 0.75rem',
                 textAlign: 'left',
                 cursor: 'pointer',
                 borderColor: active ? accent : 'var(--console-border)',
-                background: active ? 'rgba(92, 225, 230, 0.12)' : 'var(--hull-surface)',
+                background: active ? 'rgba(92, 225, 230, 0.14)' : 'var(--hull-surface)',
                 color: 'var(--text-primary)',
                 display: 'flex',
                 flexDirection: 'column',

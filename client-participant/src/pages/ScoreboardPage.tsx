@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Radio, Trophy } from 'lucide-react';
 import { apiRequest } from '../lib/api';
+import { useAudio } from '../lib/audio';
 import { connectEventSocket } from '../lib/socket';
 import type { EventItem, ScoreboardPayload, TeamDetails } from '../lib/types';
 import { CrewAvatar } from '../components/CrewAvatar';
@@ -12,10 +13,13 @@ interface Props {
 }
 
 export function ScoreboardPage({ event }: Props) {
+  const { playSfx } = useAudio();
   const [scoreboard, setScoreboard] = useState<ScoreboardPayload | null>(null);
   const [myTeamId, setMyTeamId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [liveToast, setLiveToast] = useState<string | null>(null);
+  const [rankDeltas, setRankDeltas] = useState<Record<string, number>>({});
+  const prevRanksRef = useRef<Record<string, number>>({});
 
   useEffect(() => {
     if (!event) {
@@ -25,6 +29,8 @@ export function ScoreboardPage({ event }: Props) {
     }
 
     let active = true;
+    prevRanksRef.current = {};
+    setRankDeltas({});
     setLoading(true);
     Promise.all([
       apiRequest<{ scoreboard: ScoreboardPayload }>(`/api/events/${event.id}/scoreboard`),
@@ -36,6 +42,11 @@ export function ScoreboardPage({ event }: Props) {
         if (active) {
           setScoreboard(sbRes.scoreboard);
           setMyTeamId(teamRes.team?.id ?? null);
+          const initialRanks: Record<string, number> = {};
+          for (const row of sbRes.scoreboard.standings) {
+            initialRanks[row.teamId] = row.rank;
+          }
+          prevRanksRef.current = initialRanks;
         }
       })
       .finally(() => {
@@ -43,8 +54,25 @@ export function ScoreboardPage({ event }: Props) {
       });
 
     const disconnect = connectEventSocket(event.id, (payload) => {
+      const nextStandings = payload.scoreboard.standings;
+      const deltas: Record<string, number> = {};
+      const nextMap: Record<string, number> = {};
+      for (const row of nextStandings) {
+        const prev = prevRanksRef.current[row.teamId];
+        if (prev && prev > row.rank) {
+          deltas[row.teamId] = prev - row.rank;
+        }
+        nextMap[row.teamId] = row.rank;
+      }
+      prevRanksRef.current = nextMap;
+      if (Object.keys(deltas).length > 0) {
+        setRankDeltas(deltas);
+        setTimeout(() => setRankDeltas({}), 4000);
+      }
+
       setScoreboard(payload.scoreboard);
       if (payload.latestSolve) {
+        playSfx('success');
         setLiveToast(
           `${payload.latestSolve.teamName} captured ${payload.latestSolve.challengeTitle} (+${payload.latestSolve.pointsAwarded} pts)`,
         );
@@ -56,7 +84,7 @@ export function ScoreboardPage({ event }: Props) {
       active = false;
       disconnect();
     };
-  }, [event]);
+  }, [event, playSfx]);
 
   if (!event) {
     return (
@@ -73,6 +101,7 @@ export function ScoreboardPage({ event }: Props) {
       {liveToast && (
         <div
           role="status"
+          className="feedback-celebrate"
           style={{
             display: 'flex',
             alignItems: 'center',
@@ -94,8 +123,7 @@ export function ScoreboardPage({ event }: Props) {
         title={`${event.name} — Live Crew Progression`}
       />
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1rem' }}>
-        {/* Standings Table */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1rem' }}>
         <section className="console-panel" style={{ padding: '1.15rem 1.2rem' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.8rem' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
@@ -115,18 +143,20 @@ export function ScoreboardPage({ event }: Props) {
             <div style={{ display: 'grid', gap: '0.55rem' }}>
               {scoreboard.standings.map((row) => {
                 const isMine = row.teamId === myTeamId;
+                const climbed = rankDeltas[row.teamId];
                 return (
                   <div
                     key={row.teamId}
-                    className="console-panel-raised"
+                    className={`console-panel-raised ${climbed ? 'row-rank-up' : ''}`}
                     style={{
                       padding: '0.65rem 0.85rem',
-                      borderColor: isMine ? 'var(--visor-cyan)' : 'var(--console-border)',
+                      borderColor: isMine ? 'var(--visor-cyan)' : climbed ? 'var(--reactor-green)' : 'var(--console-border)',
                       background: isMine ? 'rgba(92, 225, 230, 0.12)' : 'var(--console-raised)',
                       display: 'flex',
                       justifyContent: 'space-between',
                       alignItems: 'center',
                       gap: '0.75rem',
+                      transition: 'transform 220ms ease, border-color 220ms ease',
                     }}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
@@ -142,11 +172,26 @@ export function ScoreboardPage({ event }: Props) {
                       </span>
                       <CrewAvatar color={row.suitColor} size={32} badge={row.rank === 1 ? 'crown' : null} />
                       <div>
-                        <div style={{ fontWeight: 700, fontSize: '0.95rem' }}>
-                          {row.teamName}{' '}
+                        <div style={{ fontWeight: 700, fontSize: '0.95rem', display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
+                          <span>{row.teamName}</span>
                           {isMine && (
-                            <span style={{ fontSize: '0.72rem', color: 'var(--visor-cyan)', marginLeft: '0.35rem' }}>
+                            <span style={{ fontSize: '0.72rem', color: 'var(--visor-cyan)' }}>
                               (YOUR CREW)
+                            </span>
+                          )}
+                          {climbed && (
+                            <span
+                              className="font-mono"
+                              style={{
+                                fontSize: '0.7rem',
+                                fontWeight: 700,
+                                color: 'var(--reactor-green)',
+                                background: 'rgba(42, 211, 122, 0.16)',
+                                padding: '0.08rem 0.4rem',
+                                borderRadius: 999,
+                              }}
+                            >
+                              ▲ +{climbed}
                             </span>
                           )}
                         </div>
@@ -166,7 +211,6 @@ export function ScoreboardPage({ event }: Props) {
           )}
         </section>
 
-        {/* Live Solve Feed */}
         <section className="console-panel" style={{ padding: '1.15rem 1.2rem' }}>
           <h2 style={{ margin: '0 0 0.8rem', fontSize: '1.1rem' }}>Recent Flag Captures</h2>
           {!scoreboard || scoreboard.recentActivity.length === 0 ? (

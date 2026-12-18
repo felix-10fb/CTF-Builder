@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Calendar, CheckCircle2, Palette, Rocket, Shield, X } from 'lucide-react';
 import { apiRequest } from '../lib/api';
+import { useAudio } from '../lib/audio';
 import type { EventItem, ScoringMode } from '../lib/types';
 
 interface Props {
@@ -26,6 +27,7 @@ function toLocalDatetimeInput(iso: string): string {
 }
 
 export function EventWizard({ initialEvent, onClose, onSaved }: Props) {
+  const { playSfx } = useAudio();
   const isEditing = Boolean(initialEvent);
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [submitting, setSubmitting] = useState(false);
@@ -89,6 +91,7 @@ export function EventWizard({ initialEvent, onClose, onSaved }: Props) {
 
   const goToStep = (next: 1 | 2 | 3 | 4) => {
     if (next < step || validateStep(next)) {
+      playSfx('step');
       setStep(next);
     }
   };
@@ -123,8 +126,10 @@ export function EventWizard({ initialEvent, onClose, onSaved }: Props) {
             body: JSON.stringify(payload),
           });
 
+      playSfx('success');
       onSaved(res.event);
     } catch (err) {
+      playSfx('error');
       setError((err as Error).message);
     } finally {
       setSubmitting(false);
@@ -143,6 +148,7 @@ export function EventWizard({ initialEvent, onClose, onSaved }: Props) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="event-wizard-title"
+      className="modal-backdrop-enter"
       style={{
         position: 'fixed',
         inset: 0,
@@ -155,7 +161,7 @@ export function EventWizard({ initialEvent, onClose, onSaved }: Props) {
       }}
     >
       <div
-        className="console-panel"
+        className="console-panel modal-card-enter"
         style={{
           width: '100%',
           maxWidth: 740,
@@ -180,9 +186,8 @@ export function EventWizard({ initialEvent, onClose, onSaved }: Props) {
 
         {/* Stepper Bar */}
         <div
+          className="grid-4-resp"
           style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
             gap: '0.5rem',
             marginBottom: '1.25rem',
           }}
@@ -244,6 +249,7 @@ export function EventWizard({ initialEvent, onClose, onSaved }: Props) {
         )}
 
         <form onSubmit={handleSubmit}>
+          <div key={step} className="step-enter">
           {step === 1 && (
             <div style={{ display: 'grid', gap: '1rem' }}>
               <div>
@@ -456,7 +462,7 @@ export function EventWizard({ initialEvent, onClose, onSaved }: Props) {
 
               <div>
                 <span className="console-label">Scoring Engine</span>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+                <div className="grid-2-resp">
                   <button
                     type="button"
                     className="console-panel-raised"
@@ -538,6 +544,7 @@ export function EventWizard({ initialEvent, onClose, onSaved }: Props) {
               </div>
             </div>
           )}
+          </div>
 
           <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '1.35rem' }}>
             <button

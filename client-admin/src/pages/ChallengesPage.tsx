@@ -157,7 +157,7 @@ export function ChallengesPage({ events, selectedEventId, onSelectEvent }: Props
             return (
               <article
                 key={ch.id}
-                className="console-panel"
+                className="console-panel console-card-interactive"
                 style={{
                   padding: '1.05rem 1.15rem',
                   borderLeft: `5px solid ${catHex}`,

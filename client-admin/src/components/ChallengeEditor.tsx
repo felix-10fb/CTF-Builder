@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { Dices, FileUp, KeyRound, Trash2, X } from 'lucide-react';
 import { apiRequest } from '../lib/api';
+import { useAudio } from '../lib/audio';
 import type {
   AdminChallengeItem,
   AttachmentItem,
@@ -26,6 +27,7 @@ const CATEGORIES: Array<{ value: ChallengeCategory; sector: string }> = [
 ];
 
 export function ChallengeEditor({ eventId, initialChallenge, onClose, onSaved }: Props) {
+  const { playSfx } = useAudio();
   const isEditing = Boolean(initialChallenge);
   const [title, setTitle] = useState(initialChallenge?.title ?? '');
   const [category, setCategory] = useState<ChallengeCategory>(initialChallenge?.category ?? 'Web');
@@ -53,6 +55,10 @@ export function ChallengeEditor({ eventId, initialChallenge, onClose, onSaved }:
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<'edit' | 'preview'>('edit');
+
+  useEffect(() => {
+    playSfx('open');
+  }, [playSfx]);
 
   const handleGenerateFlag = async () => {
     setError(null);
@@ -106,8 +112,10 @@ export function ChallengeEditor({ eventId, initialChallenge, onClose, onSaved }:
         });
       }
 
+      playSfx('success');
       onSaved();
     } catch (err) {
+      playSfx('error');
       setError((err as Error).message);
     } finally {
       setSaving(false);
@@ -152,6 +160,7 @@ export function ChallengeEditor({ eventId, initialChallenge, onClose, onSaved }:
       role="dialog"
       aria-modal="true"
       aria-labelledby="challenge-editor-title"
+      className="modal-backdrop-enter"
       style={{
         position: 'fixed',
         inset: 0,
@@ -164,7 +173,7 @@ export function ChallengeEditor({ eventId, initialChallenge, onClose, onSaved }:
       }}
     >
       <div
-        className="console-panel"
+        className="console-panel modal-card-enter"
         style={{
           width: '100%',
           maxWidth: 880,
@@ -205,7 +214,7 @@ export function ChallengeEditor({ eventId, initialChallenge, onClose, onSaved }:
         )}
 
         <form onSubmit={handleSave} style={{ display: 'grid', gap: '1rem' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr', gap: '0.75rem' }}>
+          <div className="grid-3-resp">
             <div>
               <label className="console-label" htmlFor="ch-title">
                 Challenge Title
@@ -254,7 +263,7 @@ export function ChallengeEditor({ eventId, initialChallenge, onClose, onSaved }:
           </div>
 
           {/* Points & Decay */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '0.75rem' }}>
+          <div className="grid-4-resp">
             <div>
               <label className="console-label" htmlFor="ch-base">
                 Base Points

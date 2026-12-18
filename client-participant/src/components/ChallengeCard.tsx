@@ -18,7 +18,7 @@ export function ChallengeCard({ challenge, onOpen }: Props) {
     <button
       type="button"
       onClick={() => onOpen(challenge)}
-      className="console-panel"
+      className="console-panel console-card-interactive"
       style={{
         width: '100%',
         textAlign: 'left',
@@ -26,14 +26,13 @@ export function ChallengeCard({ challenge, onOpen }: Props) {
         cursor: 'pointer',
         borderLeft: `6px solid ${challenge.solvedByTeam ? 'var(--reactor-green)' : meta.color}`,
         background: challenge.solvedByTeam
-          ? 'linear-gradient(180deg, rgba(42, 211, 122, 0.11), var(--console-panel))'
-          : 'var(--console-panel)',
+          ? 'linear-gradient(180deg, rgba(42, 211, 122, 0.11), rgba(24, 35, 56, 0.94))'
+          : 'rgba(24, 35, 56, 0.94)',
         color: 'var(--text-primary)',
         display: 'flex',
         flexDirection: 'column',
         justifyContent: 'space-between',
         gap: '0.8rem',
-        transition: 'transform 130ms ease, border-color 130ms ease',
       }}
     >
       <div>
