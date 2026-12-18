@@ -3,7 +3,7 @@ services:
     name: ctf-builder-api
     runtime: node
     plan: free
-    buildCommand: npm install && npm --workspace=server run build
+    buildCommand: npm install --include=dev && npm --workspace=server run build
     startCommand: npm --workspace=server start
     healthCheckPath: /api/health
     envVars:
