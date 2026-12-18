@@ -1,0 +1,28 @@
+{
+  "name": "ctf-builder",
+  "version": "1.0.0",
+  "private": true,
+  "description": "CTF-Builder — Real-time Capture The Flag platform with Organizer Command Console, Participant Crew Terminal, PostgreSQL, Redis, and Socket.io",
+  "workspaces": [
+    "server",
+    "client-admin",
+    "client-participant"
+  ],
+  "scripts": {
+    "dev": "concurrently -n SERVER,ADMIN,PLAYER -c cyan,yellow,green \"npm --workspace=server run dev\" \"npm --workspace=client-admin run dev\" \"npm --workspace=client-participant run dev\"",
+    "dev:server": "npm --workspace=server run dev",
+    "dev:admin": "npm --workspace=client-admin run dev",
+    "dev:participant": "npm --workspace=client-participant run dev",
+    "build": "npm --workspace=server run build && npm --workspace=client-admin run build && npm --workspace=client-participant run build",
+    "db:migrate": "npm --workspace=server run db:migrate",
+    "db:seed": "npm --workspace=server run db:seed",
+    "test": "npm --workspace=server test",
+    "typecheck": "npm --workspace=server run typecheck && npm --workspace=client-admin run typecheck && npm --workspace=client-participant run typecheck"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
