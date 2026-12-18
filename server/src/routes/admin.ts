@@ -710,9 +710,9 @@ export function createAdminRouter(
         const mime = file.mimetype || 'application/octet-stream';
 
         await db.query(
-          `INSERT INTO challenge_attachments (id, challenge_id, original_name, stored_name, mime_type, size_bytes, sha256)
-           VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-          [attId, challengeId, saved.originalName, saved.storedName, mime, saved.sizeBytes, saved.sha256],
+          `INSERT INTO challenge_attachments (id, challenge_id, original_name, stored_name, mime_type, size_bytes, sha256, file_data)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+          [attId, challengeId, saved.originalName, saved.storedName, mime, saved.sizeBytes, saved.sha256, file.buffer],
         );
 
         res.status(201).json({

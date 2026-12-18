@@ -161,24 +161,19 @@ npm run build
 
 ---
 
-## Production Deployment Guidance
+## Production Deployment Guidance (Vercel + Render + Managed DB/Redis)
 
-CTF-Builder is built for local execution out of the box and is **not pre-deployed** to external cloud infrastructure. To deploy to production:
+CTF-Builder is built for local execution out of the box and is **not pre-deployed** to external cloud infrastructure. For a reliable production deployment:
 
-1. **Provision Managed PostgreSQL 16+ & Redis 7+** (e.g., RDS/Cloud SQL + ElastiCache/Memorystore, or Docker Compose behind TLS).
-2. **Set Production Environment Variables:**
-   - `NODE_ENV=production`
-   - `USE_EMBEDDED_PG=false` and a valid `DATABASE_URL`
-   - `USE_MEMORY_REDIS=false` and a valid `REDIS_URL`
-   - High-entropy random `JWT_SECRET` and `FLAG_HMAC_SECRET`
-   - `CORS_ORIGINS` set to your exact production Admin and Participant HTTPS domains
-3. **Run Migrations & Build:**
-   ```bash
-   npm run build
-   npm --workspace=server run db:migrate
-   npm --workspace=server start
-   ```
-4. **Serve Frontends & Proxy WebSockets:**
-   - Serve `client-admin/dist` and `client-participant/dist` via Nginx, Caddy, or a CDN.
-   - Proxy `/api`, `/sandbox`, and `/socket.io` (with HTTP/1.1 `Upgrade` & `Connection: upgrade` headers for WebSockets) to the Node.js server.
-   - Persist `server/uploads/` on a durable volume (or adapt `src/lib/uploads.ts` to object storage such as S3/GCS for multi-replica deployments).
+1. **Provision Managed PostgreSQL 16+ & Redis 7+** (e.g., Neon Postgres + Upstash Redis TCP/TLS `rediss://`).
+2. **Deploy `server/` to Render (or Railway/Fly.io) using [render.yaml](file:///e:/CTF/render.yaml):**
+   - Keeps persistent Socket.io WebSocket rooms running without serverless disconnects.
+   - Challenge attachments are stored directly in PostgreSQL (`file_data BYTEA`), so files persist safely across container restarts.
+   - Set `NODE_ENV=production`, `USE_EMBEDDED_PG=false`, `USE_MEMORY_REDIS=false`, `DATABASE_URL`, `REDIS_URL`, strong `JWT_SECRET` & `FLAG_HMAC_SECRET`, and `SEED_ON_STARTUP=true` (with custom `SEED_ADMIN_PASSWORD`, `SEED_PLAYER1_PASSWORD`, `SEED_PLAYER2_PASSWORD` for first boot; set back to `false` afterward if desired).
+3. **Deploy `client-participant` and `client-admin` to Vercel:**
+   - Create two Vercel projects connected to the repository (keep Root Directory `.` so npm workspaces resolve).
+   - **Participant project:** Build Command `npm --workspace=client-participant run build`, Output Directory `client-participant/dist`.
+   - **Admin project:** Build Command `npm --workspace=client-admin run build`, Output Directory `client-admin/dist`.
+   - Set `VITE_API_URL=https://<your-render-service>.onrender.com` (no trailing slash) in both Vercel projects. Both include `vercel.json` SPA rewrites so deep-linking works cleanly.
+4. **Update `CORS_ORIGINS` on Render:**
+   - Set `CORS_ORIGINS=https://<your-player>.vercel.app,https://<your-admin>.vercel.app` and verify `GET https://<your-api>/api/health` returns `databaseMode: "postgres"` and `cacheMode: "redis"`.

@@ -75,13 +75,16 @@ export async function saveSafeAttachmentBuffer(
   const storedName = `${crypto.randomUUID()}${ext}`;
   const sha256 = crypto.createHash('sha256').update(buffer).digest('hex');
 
-  const root = await ensureUploadDir(uploadRoot);
-  const targetPath = path.resolve(root, storedName);
-  if (!targetPath.startsWith(root + path.sep)) {
-    throw new Error('Invalid storage path resolution');
+  // Best-effort disk copy for local convenience; primary durability lives in PostgreSQL BYTEA
+  try {
+    const root = await ensureUploadDir(uploadRoot);
+    const targetPath = path.resolve(root, storedName);
+    if (targetPath.startsWith(root + path.sep)) {
+      await fs.writeFile(targetPath, buffer);
+    }
+  } catch {
+    // Ignore read-only/ephemeral filesystem errors in cloud environments
   }
-
-  await fs.writeFile(targetPath, buffer);
   return {
     originalName,
     storedName,

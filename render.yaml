@@ -1,0 +1,35 @@
+services:
+  - type: web
+    name: ctf-builder-api
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm --workspace=server run build
+    startCommand: npm --workspace=server start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: USE_EMBEDDED_PG
+        value: "false"
+      - key: USE_MEMORY_REDIS
+        value: "false"
+      - key: SEED_ON_STARTUP
+        value: "true"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: FLAG_HMAC_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: SEED_ADMIN_EMAIL
+        value: commander@ctfbuilder.dev
+      - key: SEED_ADMIN_PASSWORD
+        sync: false
+      - key: SEED_PLAYER1_PASSWORD
+        sync: false
+      - key: SEED_PLAYER2_PASSWORD
+        sync: false

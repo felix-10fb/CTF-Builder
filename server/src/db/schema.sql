@@ -77,8 +77,11 @@ CREATE TABLE IF NOT EXISTS challenge_attachments (
   mime_type TEXT NOT NULL DEFAULT 'application/octet-stream',
   size_bytes INTEGER NOT NULL CHECK (size_bytes >= 0),
   sha256 TEXT NOT NULL,
+  file_data BYTEA,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE challenge_attachments ADD COLUMN IF NOT EXISTS file_data BYTEA;
 
 CREATE TABLE IF NOT EXISTS submissions (
   id UUID PRIMARY KEY,

@@ -217,10 +217,14 @@ describe('CTF-Builder Core Security, Scoring, Team Solves & Real-time Suite', ()
     expect(goodUpload.status).toBe(201);
     const attId = goodUpload.body.attachment.id as string;
 
+    // Simulate ephemeral cloud disk wipe: download must still succeed from PostgreSQL BYTEA
+    await fs.rm(tmpUploadDir, { recursive: true, force: true });
+
     const dl = await request(app)
       .get(`/api/events/${demoEventId}/attachments/${attId}/download`)
       .set('Authorization', `Bearer ${player1Token}`);
     expect(dl.status).toBe(200);
+    expect((dl.body as Buffer).toString('utf8')).toBe('diagnostic=ok\n');
     expect(dl.headers['x-content-type-options']).toBe('nosniff');
     expect(dl.headers['content-disposition']).toContain('attachment;');
 

@@ -26,6 +26,7 @@ const envSchema = z.object({
   RATE_LIMIT_GLOBAL_MAX: z.coerce.number().int().min(1).default(20),
   RATE_LIMIT_GLOBAL_WINDOW_SEC: z.coerce.number().int().min(1).default(60),
   UPLOAD_DIR: z.string().optional(),
+  SEED_ON_STARTUP: z.enum(['auto', 'true', 'false']).default('auto'),
   SEED_ADMIN_EMAIL: z.string().email().default('commander@ctfbuilder.dev'),
   SEED_ADMIN_PASSWORD: z.string().min(8).default('Commander!2026'),
   SEED_PLAYER1_EMAIL: z.string().email().default('player1@ctfbuilder.dev'),
@@ -50,7 +51,7 @@ export const config = {
   nodeEnv: parsed.NODE_ENV,
   isProd: parsed.NODE_ENV === 'production',
   corsOrigins: parsed.CORS_ORIGINS.split(',')
-    .map((origin) => origin.trim())
+    .map((origin) => origin.trim().replace(/\/+$/, ''))
     .filter(Boolean),
   jwtSecret: parsed.JWT_SECRET ?? 'dev-only-change-me-ctf-builder-jwt-secret-key',
   flagHmacSecret: parsed.FLAG_HMAC_SECRET ?? 'dev-only-change-me-ctf-builder-flag-hmac-secret',
@@ -67,6 +68,7 @@ export const config = {
     globalWindowSec: parsed.RATE_LIMIT_GLOBAL_WINDOW_SEC,
   },
   uploadDir: parsed.UPLOAD_DIR ?? path.resolve(__dirname, '../uploads'),
+  seedOnStartup: parsed.SEED_ON_STARTUP,
   seed: {
     adminEmail: parsed.SEED_ADMIN_EMAIL,
     adminPassword: parsed.SEED_ADMIN_PASSWORD,

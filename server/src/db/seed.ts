@@ -469,14 +469,15 @@ Among routine scanner heartbeats on port \`9000\`, an unknown process exfiltrate
   for (const att of attachmentSpecs) {
     const saved = await saveSafeAttachmentBuffer(att.buf, att.filename);
     await db.query(
-      `INSERT INTO challenge_attachments (id, challenge_id, original_name, stored_name, mime_type, size_bytes, sha256)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)
+      `INSERT INTO challenge_attachments (id, challenge_id, original_name, stored_name, mime_type, size_bytes, sha256, file_data)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
        ON CONFLICT (id) DO UPDATE SET
          original_name = EXCLUDED.original_name,
          stored_name = EXCLUDED.stored_name,
          size_bytes = EXCLUDED.size_bytes,
-         sha256 = EXCLUDED.sha256`,
-      [att.id, att.challengeId, saved.originalName, saved.storedName, att.mime, saved.sizeBytes, saved.sha256],
+         sha256 = EXCLUDED.sha256,
+         file_data = EXCLUDED.file_data`,
+      [att.id, att.challengeId, saved.originalName, saved.storedName, att.mime, saved.sizeBytes, saved.sha256, att.buf],
     );
   }
 

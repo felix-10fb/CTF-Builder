@@ -575,12 +575,13 @@ export function createEventsRouter(
           id: string;
           original_name: string;
           stored_name: string;
+          file_data: Buffer | Uint8Array | null;
           is_active: boolean;
           is_published: boolean;
           start_time: unknown;
           end_time: unknown;
         }>(
-          `SELECT ca.id, ca.original_name, ca.stored_name,
+          `SELECT ca.id, ca.original_name, ca.stored_name, ca.file_data,
                   c.is_active, e.is_published, e.start_time, e.end_time
            FROM challenge_attachments ca
            JOIN challenges c ON c.id = ca.challenge_id
@@ -608,8 +609,9 @@ export function createEventsRouter(
           return;
         }
 
-        const filePath = resolveSafeAttachmentPath(att.stored_name);
-        const fileBuf = await fs.readFile(filePath);
+        const fileBuf = att.file_data
+          ? Buffer.from(att.file_data)
+          : await fs.readFile(resolveSafeAttachmentPath(att.stored_name));
         const safeName = sanitizeDisplayFilename(att.original_name);
 
         res.setHeader('Content-Type', 'application/octet-stream');

@@ -28,12 +28,22 @@ export interface DbOptions {
   embeddedPgDir?: string; // Pass ":memory:" for isolated tests
 }
 
-async function createPostgresClient(databaseUrl: string): Promise<DatabaseClient> {
+async function createPostgresClient(databaseUrl: string, allowLongTimeout: boolean): Promise<DatabaseClient> {
+  const isLocal =
+    databaseUrl.includes('localhost') ||
+    databaseUrl.includes('127.0.0.1') ||
+    databaseUrl.includes('sslmode=disable');
+
   const pool = new Pool({
     connectionString: databaseUrl,
-    connectionTimeoutMillis: 2500,
+    connectionTimeoutMillis: allowLongTimeout ? 10000 : 2500,
     idleTimeoutMillis: 30000,
     max: 20,
+    ...(isLocal ? {} : { ssl: { rejectUnauthorized: false } }),
+  });
+
+  pool.on('error', (err) => {
+    console.warn('[DB] PostgreSQL idle client error:', err.message);
   });
 
   // Verify connectivity eagerly so fallback decision happens cleanly at startup.
@@ -139,7 +149,8 @@ export async function initDatabase(options: DbOptions = {}): Promise<DatabaseCli
 
   if (databaseUrl) {
     try {
-      const pgClient = await createPostgresClient(databaseUrl);
+      const requirePg = useEmbedded === 'false' || config.isProd;
+      const pgClient = await createPostgresClient(databaseUrl, requirePg);
       console.info('[DB] Connected to PostgreSQL');
       return pgClient;
     } catch (err) {

@@ -1,5 +1,5 @@
 import { io, Socket } from 'socket.io-client';
-import { getStoredToken } from './api';
+import { API_BASE_URL, getStoredToken } from './api';
 import type { ScoreboardPayload } from './types';
 
 export interface SocketScoreboardUpdate {
@@ -23,7 +23,7 @@ export function connectEventSocket(
   onUpdate: (payload: SocketScoreboardUpdate) => void,
 ): () => void {
   const token = getStoredToken();
-  const socket: Socket = io('/', {
+  const socket: Socket = io(API_BASE_URL || '/', {
     auth: token ? { token } : undefined,
     transports: ['websocket', 'polling'],
   });

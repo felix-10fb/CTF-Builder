@@ -1,5 +1,12 @@
 const TOKEN_KEY = 'ctf_builder_admin_token';
 
+export const API_BASE_URL = (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '');
+
+export function apiUrl(path: string): string {
+  if (!API_BASE_URL) return path;
+  return path.startsWith('/') ? `${API_BASE_URL}${path}` : `${API_BASE_URL}/${path}`;
+}
+
 export class ApiError extends Error {
   status: number;
   code?: string;
@@ -33,7 +40,7 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
     headers.set('Content-Type', 'application/json');
   }
 
-  const res = await fetch(path, { ...init, headers });
+  const res = await fetch(apiUrl(path), { ...init, headers });
   const text = await res.text();
   let data: Record<string, unknown> = {};
   if (text) {

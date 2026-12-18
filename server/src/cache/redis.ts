@@ -257,14 +257,21 @@ export async function initCache(options: RedisOptions = {}): Promise<CacheClient
   }
 
   if (redisUrl) {
+    const requireRedis = useMemory === 'false' || config.isProd;
+    const isTls = redisUrl.startsWith('rediss://');
     const client = new Redis(redisUrl, {
       lazyConnect: true,
-      maxRetriesPerRequest: 1,
-      connectTimeout: 2000,
-      retryStrategy: () => null,
+      maxRetriesPerRequest: requireRedis ? 3 : 1,
+      connectTimeout: requireRedis ? 10000 : 2000,
+      ...(isTls ? { tls: { rejectUnauthorized: false } } : {}),
+      retryStrategy: requireRedis
+        ? (times) => Math.min(times * 250, 3000)
+        : () => null,
     });
-    client.on('error', () => {
-      // Handled gracefully during connect probe below
+    client.on('error', (err) => {
+      if (requireRedis) {
+        console.warn('[Redis] Connection warning:', err.message);
+      }
     });
     try {
       await client.connect();

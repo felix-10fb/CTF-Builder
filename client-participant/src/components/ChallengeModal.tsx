@@ -11,7 +11,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { ApiError, apiRequest, downloadAttachment } from '../lib/api';
+import { ApiError, apiRequest, apiUrl, downloadAttachment } from '../lib/api';
 import { useAudio } from '../lib/audio';
 import type { ChallengeItem, FlagSubmitResponse, TeamDetails } from '../lib/types';
 import { SECTOR_META } from './ShipMapNav';
@@ -270,9 +270,9 @@ export function ChallengeModal({
           >
             <span>Live sandbox target available for this Web sector challenge:</span>
             <a
-              href={
-                challenge.description.match(/\/sandbox\/[a-z0-9/_-]+/i)?.[0] ?? '/sandbox/airlock-beacon'
-              }
+              href={apiUrl(
+                challenge.description.match(/\/sandbox\/[a-z0-9/_-]+/i)?.[0] ?? '/sandbox/airlock-beacon',
+              )}
               target="_blank"
               rel="noreferrer"
               className="btn-console btn-primary"

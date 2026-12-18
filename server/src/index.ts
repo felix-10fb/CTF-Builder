@@ -10,15 +10,17 @@ import { createApp } from './app.js';
 import { createSocketServer } from './sockets/index.js';
 
 async function bootstrap() {
-  await ensureUploadDir();
+  await ensureUploadDir().catch(() => {});
   const db = await initDatabase();
   const cache = await initCache();
 
   await runMigrations(db);
-  if (!config.isProd) {
+  const shouldSeed =
+    config.seedOnStartup === 'true' || (!config.isProd && config.seedOnStartup === 'auto');
+  if (shouldSeed) {
     const seedRes = await seedDatabase(db);
     if (seedRes.seeded) {
-      console.info('[Startup] Seeded Demo Event for local development');
+      console.info('[Startup] Seeded Demo Event and initial accounts');
     }
   }
 
