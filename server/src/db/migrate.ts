@@ -6,7 +6,23 @@ import { DatabaseClient, initDatabase } from './client.js';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 export async function runMigrations(db: DatabaseClient): Promise<void> {
-  const schemaPath = path.resolve(__dirname, 'schema.sql');
+  const candidates = [
+    path.resolve(__dirname, 'schema.sql'),
+    path.resolve(__dirname, '../../src/db/schema.sql'),
+  ];
+  let schemaPath: string | null = null;
+  for (const candidate of candidates) {
+    try {
+      await fs.access(candidate);
+      schemaPath = candidate;
+      break;
+    } catch {
+      // Try next location
+    }
+  }
+  if (!schemaPath) {
+    throw new Error(`Unable to locate schema.sql in: ${candidates.join(', ')}`);
+  }
   const sql = await fs.readFile(schemaPath, 'utf8');
   await db.exec(sql);
 }

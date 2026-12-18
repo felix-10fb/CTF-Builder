@@ -10,29 +10,52 @@ const serverEnvPath = path.resolve(__dirname, '../.env');
 dotenv.config({ path: rootEnvPath });
 dotenv.config({ path: serverEnvPath, override: false });
 
+const optionalTrimmed = z.preprocess(
+  (v) => (typeof v === 'string' && v.trim() === '' ? undefined : typeof v === 'string' ? v.trim() : v),
+  z.string().optional(),
+);
+
+const trimmedPassword = (fallback: string) =>
+  z.preprocess(
+    (v) => (typeof v === 'string' && v.trim() === '' ? undefined : typeof v === 'string' ? v.trim() : v),
+    z.string().min(8).default(fallback),
+  );
+
+const trimmedEmail = (fallback: string) =>
+  z.preprocess(
+    (v) => (typeof v === 'string' && v.trim() === '' ? undefined : typeof v === 'string' ? v.trim() : v),
+    z.string().email().default(fallback),
+  );
+
 const envSchema = z.object({
   PORT: z.coerce.number().int().min(1).max(65535).default(4000),
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   CORS_ORIGINS: z.string().default('http://localhost:5173,http://localhost:5174'),
-  JWT_SECRET: z.string().min(16).optional(),
-  FLAG_HMAC_SECRET: z.string().min(16).optional(),
-  DATABASE_URL: z.string().optional(),
+  JWT_SECRET: z.preprocess(
+    (v) => (typeof v === 'string' ? v.trim() : v),
+    z.string().min(16).optional(),
+  ),
+  FLAG_HMAC_SECRET: z.preprocess(
+    (v) => (typeof v === 'string' ? v.trim() : v),
+    z.string().min(16).optional(),
+  ),
+  DATABASE_URL: optionalTrimmed,
   USE_EMBEDDED_PG: z.enum(['auto', 'true', 'false']).default('auto'),
-  EMBEDDED_PG_DIR: z.string().optional(),
-  REDIS_URL: z.string().optional(),
+  EMBEDDED_PG_DIR: optionalTrimmed,
+  REDIS_URL: optionalTrimmed,
   USE_MEMORY_REDIS: z.enum(['auto', 'true', 'false']).default('auto'),
   RATE_LIMIT_CHALLENGE_MAX: z.coerce.number().int().min(1).default(5),
   RATE_LIMIT_CHALLENGE_WINDOW_SEC: z.coerce.number().int().min(1).default(60),
   RATE_LIMIT_GLOBAL_MAX: z.coerce.number().int().min(1).default(20),
   RATE_LIMIT_GLOBAL_WINDOW_SEC: z.coerce.number().int().min(1).default(60),
-  UPLOAD_DIR: z.string().optional(),
+  UPLOAD_DIR: optionalTrimmed,
   SEED_ON_STARTUP: z.enum(['auto', 'true', 'false']).default('auto'),
-  SEED_ADMIN_EMAIL: z.string().email().default('commander@ctfbuilder.dev'),
-  SEED_ADMIN_PASSWORD: z.string().min(8).default('Commander!2026'),
-  SEED_PLAYER1_EMAIL: z.string().email().default('player1@ctfbuilder.dev'),
-  SEED_PLAYER1_PASSWORD: z.string().min(8).default('Crewmate!2026'),
-  SEED_PLAYER2_EMAIL: z.string().email().default('player2@ctfbuilder.dev'),
-  SEED_PLAYER2_PASSWORD: z.string().min(8).default('Crewmate!2026'),
+  SEED_ADMIN_EMAIL: trimmedEmail('commander@ctfbuilder.dev'),
+  SEED_ADMIN_PASSWORD: trimmedPassword('Commander!2026'),
+  SEED_PLAYER1_EMAIL: trimmedEmail('player1@ctfbuilder.dev'),
+  SEED_PLAYER1_PASSWORD: trimmedPassword('Crewmate!2026'),
+  SEED_PLAYER2_EMAIL: trimmedEmail('player2@ctfbuilder.dev'),
+  SEED_PLAYER2_PASSWORD: trimmedPassword('Crewmate!2026'),
 });
 
 const parsed = envSchema.parse(process.env);
